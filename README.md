@@ -1,4 +1,9 @@
-# DotsFloat
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.webp">
+    <img src="docs/banner-light.webp" alt="DotsFloat" width="100%">
+  </picture>
+</h1>
 
 Apple Silicon Mac の画面に常駐し、クリックで [ChatGPT の Dots](https://chatgpt.com/dots/) を小さなウィンドウに開く非公式アプリです。Park の過去の会話を公式画面から選び、そのページに戻るための場所を登録できます。
 
