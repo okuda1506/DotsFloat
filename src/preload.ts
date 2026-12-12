@@ -17,7 +17,13 @@ window.addEventListener('DOMContentLoaded', () => {
     pet.addEventListener('pointerleave', () => {
       if (!down) send('leave');
     });
+    pet.addEventListener('contextmenu', (event) => event.preventDefault());
     pet.addEventListener('pointerdown', (event) => {
+      if (event.button === 2 || (event.button === 0 && event.ctrlKey)) {
+        event.preventDefault();
+        if (!down) send('dismiss');
+        return;
+      }
       if (event.button !== 0) return;
       down = true;
       pet.setPointerCapture(event.pointerId);
@@ -47,16 +53,8 @@ window.addEventListener('DOMContentLoaded', () => {
   ipcRenderer.on('notice', (_, label: string) => {
     document.getElementById('notice-label')!.textContent = label;
   });
-  ipcRenderer.on(
-    'status',
-    (_, state: { match: boolean; label: string; error: string; state: string }) => {
-      const byId = (id: string) => document.getElementById(id)!;
-      byId('name').textContent = state.match ? 'Park' : 'Dots';
-      byId('status').textContent = state.label;
-      byId('error').textContent = state.error;
-      byId('failure').hidden = !state.error;
-      byId('status').dataset.state = state.state;
-      byId('status').title = state.state === 'loaded' ? '登録したページを表示中' : state.label;
-    },
-  );
+  ipcRenderer.on('connection-error', (_, message: string) => {
+    document.getElementById('error')!.textContent = message;
+    document.getElementById('failure')!.hidden = !message;
+  });
 });

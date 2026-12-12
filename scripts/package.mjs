@@ -50,7 +50,7 @@ const [output] = await packager({
   overwrite: true,
   out: 'release',
   darwinDarkModeSupport: true,
-  extendInfo: { LSUIElement: true },
+  extendInfo: { LSUIElement: false },
   electronVersion,
   electronZipDir,
   download: { checksums },

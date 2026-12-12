@@ -2,6 +2,7 @@ const { app, BrowserWindow } = require('electron');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { once } = require('node:events');
 const assert = require('node:assert/strict');
 const dir = mkdtempSync(join(tmpdir(), 'dotsfloat-start-'));
 app.setPath('userData', dir);
@@ -11,13 +12,25 @@ setTimeout(() => app.exit(2), 15000);
 app.on('browser-window-created', (_event, win) => {
   win.once('ready-to-show', () => {
     if (!win.webContents.getURL().endsWith('/pet.html')) return;
-    setImmediate(() => {
+    setImmediate(async () => {
       const windows = BrowserWindow.getAllWindows();
       assert.equal(windows.length, 2);
       assert.equal(windows.filter((w) => w.isVisible()).length, 1);
       assert.ok(win.isVisible());
       assert.equal(windows.find((w) => w !== win).contentView.children.length, 0);
-      console.log('App booted with mascot visible and no ChatGPT renderer.');
+      const hidden = once(win, 'hide');
+      win.webContents.sendInputEvent({ type: 'mouseMove', x: 52, y: 52 });
+      for (const type of ['mouseDown', 'mouseUp']) {
+        win.webContents.sendInputEvent({ type, button: 'right', clickCount: 1, x: 52, y: 52 });
+      }
+      await hidden;
+      assert.equal(win.isVisible(), false);
+      const shown = once(win, 'show');
+      app.emit('activate');
+      await shown;
+      assert.equal(win.isVisible(), true);
+      assert.equal(windows.find((w) => w !== win).contentView.children.length, 0);
+      console.log('App boot, mascot dismissal and reactivation without loading ChatGPT passed.');
       app.quit();
     });
   });

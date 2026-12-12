@@ -1,12 +1,10 @@
 import { activityLabels, bindActivity, type Activity, type Update } from './activity';
-import { Menu, dialog, screen, type WebContentsView } from 'electron';
+import { dialog, screen, type WebContentsView } from 'electron';
 import { chatBounds, fit } from './layout';
 import { forgetBookmark, readBookmark, saveBookmark, type Settings } from './settings';
 import { HOME, bookmark, allowedPage, openPage } from './policy';
 import { createChatView, createProfile } from './web';
 import { panel } from './windows';
-
-const headerHeight = 66;
 
 export async function createChat(
   prefs: Settings,
@@ -14,6 +12,7 @@ export async function createChat(
   save: () => void,
   update: Update,
   clearNotice: () => void,
+  onStatus?: (label: string, canPin: boolean) => void,
 ) {
   const profile = createProfile();
   let pinned: string | undefined;
@@ -49,9 +48,6 @@ export async function createChat(
         case 'close':
           hide();
           break;
-        case 'menu':
-          conversationMenu().popup({ window: win, x: 14, y: headerHeight - 4 });
-          break;
         case 'return':
           navigate(pinned ?? HOME);
           break;
@@ -67,24 +63,9 @@ export async function createChat(
       '保存した会話の場所を復号できません。Park を開いて再登録してください。',
     );
   }
-  function conversationMenu() {
+  function canPin() {
     const current = bookmark(view?.webContents.getURL() ?? '');
-    return Menu.buildFromTemplate([
-      { label: 'Dots 一覧', click: () => navigate(HOME) },
-      {
-        label: 'Park に戻る',
-        enabled: !!pinned && current !== pinned,
-        click: () => {
-          if (pinned) navigate(pinned);
-        },
-      },
-      { type: 'separator' },
-      {
-        label: 'この会話を Park として登録…',
-        enabled: !!current && current !== pinned && !pending && !error && !httpError && !busy,
-        click: () => void pin(),
-      },
-    ]);
+    return !!current && current !== pinned && !pending && !error && !httpError && !busy;
   }
   function status() {
     if (win.isDestroyed()) return;
@@ -103,22 +84,13 @@ export async function createChat(
             : match && activity !== 'idle'
               ? activityLabels[activity] + ' · ' + domain
               : domain;
-    win.webContents.send('status', {
-      match,
-      label,
-      error,
-      state:
-        error || httpError
-          ? 'error'
-          : match && !blocked && activity === 'idle'
-            ? 'loaded'
-            : 'neutral',
-    });
+    onStatus?.([match ? 'Park' : 'DotsFloat', label].filter(Boolean).join(' · '), canPin());
+    win.webContents.send('connection-error', error);
   }
   function layout() {
     if (!view) return;
     const { width, height } = win.getContentBounds();
-    view.setBounds({ x: 0, y: headerHeight, width, height: Math.max(1, height - headerHeight) });
+    view.setBounds({ x: 0, y: 0, width, height });
     view.setVisible(!error);
   }
   function fail(text: string) {
@@ -203,9 +175,10 @@ export async function createChat(
     prior.webContents.close();
   }
   async function pin() {
-    if (busy || !view || error || httpError || pending) return;
+    if (!view || !canPin()) return;
     const page = bookmark(view.webContents.getURL());
     if (!page) return;
+    show();
     busy = true;
     try {
       const { response } = await dialog.showMessageBox(win, {
@@ -229,6 +202,7 @@ export async function createChat(
       );
     } finally {
       busy = false;
+      status();
     }
   }
   async function clear() {
@@ -259,6 +233,7 @@ export async function createChat(
       dialog.showErrorBox('DotsFloat', 'データの消去が完了しませんでした。再試行してください。');
     } finally {
       busy = false;
+      status();
     }
   }
   function place() {
@@ -296,7 +271,8 @@ export async function createChat(
   });
   return {
     win,
-    conversationMenu,
+    canPin,
+    pin,
     show,
     hide,
     place,

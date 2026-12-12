@@ -81,16 +81,19 @@ async function run() {
     () => evaluate('!document.querySelector("#failure").hidden'),
     'no offline notice',
   );
-  const options = chat.conversationMenu().items;
-  assert.equal(options.at(-1).enabled, false);
-  assert.equal(options[0].label, 'Dots 一覧');
-  assert.equal(await evaluate('document.querySelector("#status").textContent'), '接続エラー');
-  assert.equal(await evaluate('document.querySelector("#name").textContent'), 'Dots');
+  assert.equal(chat.canPin(), false);
+  assert.equal(
+    await evaluate('document.querySelector("header, #name, #status, [data-action=close]")'),
+    null,
+  );
+  assert.equal(await evaluate('document.querySelector("#failure").offsetTop'), 0);
+  assert.ok(await evaluate('document.querySelector("#error").textContent.length > 0'));
   const view = chat.win.contentView.children.at(-1);
-  assert.equal(view.getBounds().y, 66);
+  assert.deepEqual(view.getBounds(), { x: 0, y: 0, ...settings.size });
   assert.equal(view.getVisible(), false);
   chat.win.setSize(440, 600);
   await eventually(() => view.getBounds().width === 440, 'resize did not reach view');
+  assert.equal(view.getBounds().height, 600);
   for (const theme of ['light', 'dark']) {
     nativeTheme.themeSource = theme;
     await eventually(
@@ -106,7 +109,17 @@ async function run() {
       writeFileSync(join(process.env.DOTSFLOAT_TEST_SCREENSHOTS, theme + '.png'), img.toPNG());
     }
   }
-  await evaluate('document.querySelector("[data-action=close]").click()');
+  for (const type of ['mouseDown', 'mouseUp']) {
+    pet.win.webContents.sendInputEvent({ type, button: 'right', clickCount: 1, x: 52, y: 52 });
+  }
+  await eventually(() => !pet.win.isVisible(), 'right click did not dismiss the pet');
+  assert.ok(chat.win.isVisible());
+  assert.equal(view.webContents.isDestroyed(), false);
+  pet.update();
+  assert.ok(!pet.win.isVisible());
+  pet.setVisible(true);
+  await eventually(() => pet.win.isVisible(), 'pet did not return');
+  chat.win.close();
   await eventually(() => !chat.win.isVisible(), 'close did not hide panel');
   assert.equal(view.webContents.isDestroyed(), false);
   pet.updateActivity('idle', 'offline');
@@ -122,7 +135,7 @@ async function run() {
   await eventually(() => !chat.win.isVisible(), 'Escape did not hide chat');
   chat.dispose();
   console.log(
-    'Settings, mascot hit test, click, offline UI, resize, themes, close, notice, reopen, Escape passed.',
+    'Settings, mascot hit test, click, right-click, headerless offline UI, resize, themes, close, notice, reopen, Escape passed.',
   );
 }
 app

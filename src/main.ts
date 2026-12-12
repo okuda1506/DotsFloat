@@ -20,7 +20,7 @@ app.enableSandbox();
 app.commandLine.appendSwitch('disable-logging');
 let tray: Tray;
 async function start() {
-  if (process.platform === 'darwin') app.setActivationPolicy('accessory');
+  if (process.platform === 'darwin') app.setActivationPolicy('regular');
   const prefs = readSettings();
   nativeTheme.themeSource = prefs.theme;
   const save = () => {
@@ -30,16 +30,29 @@ async function start() {
       dialog.showErrorBox('DotsFloat', '設定を保存できませんでした。');
     }
   };
+  let trayMenu: Menu | undefined;
   const panel: Awaited<ReturnType<typeof createChat>> = await createChat(
     prefs,
     () => pet.win.getBounds(),
     save,
     (state, event) => pet.updateActivity(state, event, !panel.win.isVisible()),
     () => pet.clear(),
+    (label, canPin) => {
+      if (!trayMenu) return;
+      tray.setToolTip(label);
+      const register = trayMenu.getMenuItemById('pin');
+      if (register) register.enabled = canPin;
+    },
   );
-  const pet = createPet(prefs, save, panel.toggle, () => {
-    if (panel.win.isVisible()) panel.place();
-  });
+  const pet = createPet(
+    prefs,
+    save,
+    panel.toggle,
+    () => {
+      if (panel.win.isVisible()) panel.place();
+    },
+    menu,
+  );
   function pointAtPet() {
     if (pet.win.isDestroyed() || panel.win.isDestroyed()) return;
     const chat = panel.win.getBounds(),
@@ -95,6 +108,12 @@ async function start() {
     const entries: Item[] = [
       { label: 'DotsFloat', enabled: false },
       { label: 'チャットを開く／閉じる', click: panel.toggle },
+      {
+        id: 'pin',
+        label: 'この会話を Park として登録…',
+        enabled: panel.canPin(),
+        click: () => void panel.pin(),
+      },
       { label: '登録した会話を開く', click: panel.openSaved },
       { label: 'ChatGPT にログイン・Dots 一覧', click: () => panel.show(HOME) },
       { label: 'このアプリからログアウト…', click: () => void panel.clear() },
@@ -102,10 +121,9 @@ async function start() {
       item(
         'キャラクターを表示',
         () => {
-          prefs.visible = !prefs.visible;
-          pet.update();
+          pet.setVisible(!pet.isShown());
         },
-        prefs.visible,
+        pet.isShown(),
       ),
       {
         label: 'キャラクターのサイズ',
@@ -186,7 +204,23 @@ async function start() {
       { type: 'separator' },
       { label: 'DotsFloat を終了', click: () => app.quit() },
     ];
-    tray.setContextMenu(Menu.buildFromTemplate(entries));
+    trayMenu = Menu.buildFromTemplate(entries);
+    tray.setContextMenu(trayMenu);
+    if (process.platform === 'darwin') {
+      app.dock?.setMenu(
+        Menu.buildFromTemplate([
+          { label: 'チャットを開く', click: () => panel.show() },
+          {
+            label: pet.isShown() ? 'キャラクターを隠す' : 'キャラクターを表示',
+            click: () => {
+              pet.setVisible(!pet.isShown());
+              save();
+              menu();
+            },
+          },
+        ]),
+      );
+    }
   }
   menu();
   Menu.setApplicationMenu(
@@ -206,8 +240,15 @@ async function start() {
   screen.on('display-metrics-changed', pet.update);
   screen.on('display-added', pet.update);
   screen.on('display-removed', pet.update);
-  app.on('activate', () => panel.show());
-  app.on('second-instance', () => panel.show());
+  function reopen() {
+    if (!pet.isShown()) {
+      pet.setVisible(true);
+      save();
+      menu();
+    } else panel.show();
+  }
+  app.on('activate', reopen);
+  app.on('second-instance', reopen);
   app.on('before-quit', () => {
     panel.dispose();
     globalShortcut.unregisterAll();

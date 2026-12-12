@@ -9,7 +9,11 @@ export function createPet(
   save: () => void,
   toggle: () => void,
   moved: () => void,
+  onDismiss?: () => void,
 ) {
+  // Right-click dismisses the current mascot without changing the launch preference.
+  let dismissed = false;
+  const isShown = () => prefs.visible && !dismissed;
   let drag: { start: Point; origin: Point; active: boolean } | undefined;
   let activity: Activity = 'idle';
   let notice: BrowserWindow | undefined;
@@ -36,6 +40,15 @@ export function createPet(
     },
     (action) => {
       switch (action) {
+        case 'dismiss':
+          if (!drag && isShown()) {
+            dismissed = true;
+            clear();
+            passThrough();
+            win.hide();
+            onDismiss?.();
+          }
+          break;
         case 'enter':
           win.setIgnoreMouseEvents(false);
           break;
@@ -97,7 +110,7 @@ export function createPet(
     if (win.isDestroyed()) return;
     activity = state;
     win.webContents.send('activity', activity);
-    if (!prefs.visible || !event) return;
+    if (!isShown() || !event) return;
     clear();
     win.webContents.send('reaction', event);
     reactionTimer = setTimeout(() => {
@@ -130,11 +143,19 @@ export function createPet(
     win.setBounds(bounds());
     win.webContents.send('motion', prefs.motion);
     win.webContents.send('activity', activity);
-    if (prefs.visible) win.showInactive();
-    else win.hide();
+    if (isShown()) win.showInactive();
+    else {
+      passThrough();
+      win.hide();
+    }
     moved();
   }
   passThrough();
   win.once('ready-to-show', update);
-  return { win, update, updateActivity, clear };
+  function setVisible(visible: boolean) {
+    dismissed = false;
+    prefs.visible = visible;
+    update();
+  }
+  return { win, update, updateActivity, clear, isShown, setVisible };
 }

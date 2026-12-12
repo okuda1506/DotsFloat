@@ -1,7 +1,6 @@
 :root {
   color-scheme: light dark;
   --surface: light-dark(#fcfbf9, #232229);
-  --line: light-dark(#e7e5e1, #3b3942);
   --ink: light-dark(#222, #f6f4f9);
   --muted: light-dark(#706e73, #b9b5c3);
   --hover: light-dark(#f0ecf5, #38343f);
@@ -18,16 +17,6 @@ body {
     BlinkMacSystemFont,
     system-ui,
     sans-serif;
-}
-header {
-  height: 66px;
-  padding: 0 8px 0 12px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  -webkit-app-region: drag;
 }
 button {
   -webkit-app-region: no-drag;
@@ -46,78 +35,8 @@ button:hover {
 button:focus-visible {
   outline: 2px solid var(--accent);
 }
-.identity {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 10px;
-  padding: 3px 8px 3px 2px;
-  max-width: calc(100% - 60px);
-}
-.details {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-strong {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 22px;
-  letter-spacing: -0.35px;
-}
-strong::after,
-.close::before,
-.notice::after {
-  display: block;
-  content: '';
-  background: var(--muted);
-}
-strong::after {
-  width: 14px;
-  height: 14px;
-  mask: url(chevron-down.svg) center/contain;
-  opacity: 0.7;
-}
-#status {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 17px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#status::before {
-  display: inline-block;
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 6px;
-  background: var(--accent);
-}
-#status[data-state='loaded']::before {
-  background: #55ae83;
-}
-#status[data-state='error']::before {
-  background: #d66e63;
-}
-.close {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-}
-.close::before {
-  width: 24px;
-  height: 24px;
-  mask: url(x.svg) center/contain;
-  opacity: 0.85;
-}
 main:not([hidden]) {
-  height: calc(100vh - 66px);
+  height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -157,6 +76,9 @@ main button:hover {
   font-weight: 500;
 }
 .notice::after {
+  display: block;
+  content: '';
+  background: var(--muted);
   width: 16px;
   height: 16px;
   mask: url(arrow-right.svg) center/contain;

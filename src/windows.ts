@@ -9,7 +9,7 @@ export function panel(
   const win = new BrowserWindow({
     frame: false,
     show: false,
-    skipTaskbar: true,
+    skipTaskbar: process.platform !== 'darwin',
     alwaysOnTop: true,
     fullscreenable: false,
     maximizable: false,

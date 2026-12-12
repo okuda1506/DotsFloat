@@ -14,8 +14,7 @@ for (const file of [
   copyFileSync('ui/' + file, 'dist/' + file);
 const icon = (name) =>
   readFileSync('node_modules/@tabler/icons/icons/outline/' + name + '.svg', 'utf8');
-for (const name of ['x', 'chevron-down', 'arrow-right'])
-  writeFileSync('dist/' + name + '.svg', icon(name));
+writeFileSync('dist/arrow-right.svg', icon('arrow-right'));
 copyFileSync('node_modules/@tabler/icons/LICENSE', 'dist/LICENSE-Tabler.txt');
 for (const scale of [1, 2]) {
   const tray = new Resvg(icon('headphones'), { fitTo: { mode: 'width', value: 18 * scale } });
