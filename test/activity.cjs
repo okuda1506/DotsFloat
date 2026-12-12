@@ -1,7 +1,6 @@
-// Integration test. Use an in-memory partition serving only empty local HTML
-// controls; no ChatGPT requests, accounts, message contents or task execution.
-const { app, BaseWindow, BrowserWindow, session } = require('electron');
-const { mkdtempSync, rmSync } = require('node:fs');
+// Integration test. Only local test HTML in memory, no ChatGPT requests or account.
+const { app, BaseWindow, BrowserWindow, nativeTheme, session } = require('electron');
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { once } = require('node:events');
@@ -16,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'dotsfloat-events-'));
 app.setPath('userData', dir);
 app.enableSandbox();
 app.on('quit', () => rmSync(dir, { recursive: true, force: true }));
-setTimeout(() => app.exit(2), 35000);
+setTimeout(() => app.exit(2), 50000);
 
 async function until(check, message) {
   for (let i = 0; i < 100; i++) {
@@ -57,10 +56,16 @@ async function run() {
   await once(pet.win, 'ready-to-show');
   const page = 'https://chatgpt.com/dots/test-only';
   const events = [];
-  const watch = bindActivity(web, (state, event) => {
-    if (event) events.push(event);
-    pet.updateActivity(state, event, !win.isVisible());
-  });
+  const previews = [];
+  const watch = bindActivity(
+    web,
+    (state, event, preview) => {
+      if (event) events.push(event);
+      if (preview) previews.push(preview);
+      pet.updateActivity(state, event, !win.isVisible(), preview);
+    },
+    () => !win.isVisible() && pet.isShown() && prefs.notices && prefs.previews,
+  );
   watch(page);
   await web.loadURL(page);
   const fixture = (code) => web.executeJavaScript(code);
@@ -128,10 +133,17 @@ async function run() {
   await fixture('document.querySelector("#task").dataset.status="failed"');
   await reaction('failed');
   await checkAnimation('worry');
+  await fixture(`document.querySelector('main').insertAdjacentHTML('beforeend',
+    '<button data-testid="stop-button"></button><div data-message-id="next" data-message-author-role="assistant"></div>')`);
+  await activity('thinking');
   win.hide();
-  await fixture(
-    `document.querySelector('main').insertAdjacentHTML('beforeend','<div data-message-id="next" data-message-author-role="assistant"></div>')`,
-  );
+  await fixture(`document.querySelector('[data-message-id="next"]').innerHTML =
+    '<div class="markdown"><p>途中</p></div>'`);
+  await wait(1200);
+  assert.equal(notice(), undefined);
+  await fixture(`document.querySelector('[data-message-id="next"]').innerHTML =
+    '<button>Copy</button><div class="markdown"><p>こんにちは！<span hidden>hidden</span></p><p>今日の予定を<strong>まとめました。</strong><span aria-hidden="true">ignore</span><button>Copy</button></p></div>';
+    document.querySelector('[data-testid="stop-button"]').remove()`);
   await reaction('reply');
   await checkAnimation('peek');
   await until(() => notice()?.isVisible(), 'reply notification did not appear');
@@ -139,15 +151,31 @@ async function run() {
     pet.win.webContents.executeJavaScript(
       'document.getElementById("pet").classList.contains("badge")',
     );
-  assert.ok(await hasBadge());
+  assert.ok(!(await hasBadge()));
   const bubble = notice();
-  await until(
-    async () =>
-      await bubble.webContents
-        .executeJavaScript('document.querySelector("button").textContent')
-        .then((text) => text.includes(notices.reply)),
-    'wrong notification label',
+  const label = () =>
+    notice().webContents.executeJavaScript('document.querySelector("#notice-label").textContent');
+  const expected = 'こんにちは！\n今日の予定をまとめました。';
+  assert.equal(await label(), expected);
+  assert.deepEqual(previews, [expected]);
+  assert.equal(
+    await bubble.webContents.executeJavaScript('document.body.innerText.trim()'),
+    expected,
   );
+  assert.equal(await bubble.webContents.executeJavaScript('document.querySelector("img")'), null);
+  assert.equal(bubble.getBounds().y + bubble.getBounds().height, pet.win.getBounds().y);
+  assert.equal(win.isVisible(), false);
+  if (process.env.DOTSFLOAT_TEST_SCREENSHOTS) {
+    for (const theme of ['light', 'dark']) {
+      nativeTheme.themeSource = theme;
+      await wait(200);
+      const image = await bubble.webContents.capturePage();
+      writeFileSync(
+        join(process.env.DOTSFLOAT_TEST_SCREENSHOTS, 'reply-' + theme + '.png'),
+        image.toPNG(),
+      );
+    }
+  }
   await fixture(
     `document.querySelector('[data-message-id="next"]').replaceChildren(document.createElement("span"))`,
   );
@@ -157,16 +185,66 @@ async function run() {
     bubble.webContents.sendInputEvent({ type, button: 'left', clickCount: 1, x: 60, y: 22 });
   await until(() => win.isVisible() && !notice(), 'notification click did not reopen window');
   await until(async () => !(await hasBadge()), 'stale badge');
-  prefs.notices = false;
-  win.hide();
-  await fixture(
-    `document.querySelector('main').insertAdjacentHTML('beforeend','<div data-message-id="more" data-message-author-role="assistant"></div>')`,
-  );
-  await reaction('reply');
+  assert.equal(web.getURL(), page);
+  const append = (id, text) =>
+    fixture(`{
+    const node = document.createElement("div");
+    node.dataset.messageId = ${JSON.stringify(id)};
+    node.dataset.messageAuthorRole = "assistant";
+    node.textContent = ${JSON.stringify(text)};
+    document.querySelector("main").append(node);
+  }`);
+  await append('open', 'Already visible');
+  await until(() => events.length === 5, 'missing visible reply reaction');
   assert.equal(notice(), undefined);
+  assert.deepEqual(previews, [expected]);
+  win.hide();
+  await append('late', '');
+  await wait(2200);
+  assert.equal(notice(), undefined);
+  const long = '<img src=x>\n' + '改行と長い文章の確認です。\n'.repeat(400);
+  await fixture(
+    `document.querySelector('[data-message-id="late"]').textContent=${JSON.stringify(long)}`,
+  );
+  await until(() => notice()?.isVisible(), 'delayed text not displayed');
+  assert.equal(await label(), long.slice(0, 4095) + '…');
+  assert.equal(
+    await notice().webContents.executeJavaScript('document.querySelector("#notice-label img")'),
+    null,
+  );
+  assert.equal(
+    await notice().webContents.executeJavaScript(`{
+    const body = document.querySelector("#notice-label");
+    body.scrollTop = 50;
+    body.scrollTop > 0 && body.scrollWidth === body.clientWidth
+  }`),
+    true,
+  );
+  assert.ok(notice().getBounds().height <= 218);
+  pet.clear();
+  prefs.previews = false;
+  await append('private', 'private');
+  await until(() => notice()?.isVisible(), 'missing private notification');
+  await until(async () => (await label()) === notices.reply, 'private notification leaked text');
+  assert.ok(await hasBadge());
+  pet.clear();
+  prefs.notices = false;
+  prefs.previews = true;
+  await append('more', 'muted');
+  await until(() => events.length === 8, 'missing muted reaction');
+  assert.equal(notice(), undefined);
+  prefs.notices = true;
+  pet.setVisible(false);
+  await append('hidden', 'not shown');
+  await until(() => events.length === 9, 'missing message while mascot is hidden');
+  assert.equal(notice(), undefined);
+  assert.equal(previews.length, 2);
+  pet.setVisible(true);
   win.show();
   await fixture('document.querySelector("#task").dataset.status="working"');
   await activity('working');
+  await append('stale', 'do not display after leaving');
+  await wait(180);
   await fixture('history.pushState({}, "", "/dots/other")');
   await activity('idle');
   await fixture('document.querySelector("#task").dataset.status="completed"');
@@ -174,8 +252,8 @@ async function run() {
     async () => (await radius()) !== '16px',
     'conversation theme leaked to another route',
   );
-  await wait(300);
-  assert.deepEqual(events, ['approval', 'done', 'failed', 'reply', 'reply']);
+  await wait(750);
+  assert.deepEqual(events, ['approval', 'done', 'failed', ...Array(6).fill('reply')]);
   web.close();
   win.destroy();
   console.log(

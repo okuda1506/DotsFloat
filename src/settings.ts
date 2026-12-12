@@ -45,6 +45,7 @@ export function readSettings() {
     visible: data.visible !== false,
     motion: data.motion !== false,
     notices: data.notices !== false,
+    previews: data.previews !== false,
   };
 }
 export type Settings = ReturnType<typeof readSettings>;

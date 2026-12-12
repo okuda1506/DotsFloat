@@ -13,6 +13,7 @@ export async function createChat(
   update: Update,
   clearNotice: () => void,
   onStatus?: (label: string, canPin: boolean) => void,
+  petShown = () => prefs.visible,
 ) {
   const profile = createProfile();
   let pinned: string | undefined;
@@ -110,11 +111,15 @@ export async function createChat(
     view = next;
     win.contentView.addChildView(next);
     const web = next.webContents;
-    watch = bindActivity(web, (next, notice) => {
-      activity = next;
-      update(next, notice);
-      status();
-    });
+    watch = bindActivity(
+      web,
+      (next, notice, preview) => {
+        activity = next;
+        update(next, notice, preview);
+        status();
+      },
+      () => !quitting && !busy && !win.isVisible() && prefs.notices && prefs.previews && petShown(),
+    );
     web.on('before-input-event', (event, key) => {
       if (key.type === 'keyDown' && key.key === 'Escape' && !key.isComposing) {
         event.preventDefault();
@@ -271,6 +276,9 @@ export async function createChat(
   });
   return {
     win,
+    watchSaved: () => {
+      if (pinned && !view && !quitting && prefs.notices && petShown()) navigate(pinned);
+    },
     canPin,
     pin,
     show,

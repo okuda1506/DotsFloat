@@ -1,7 +1,7 @@
 {
   "name": "dotsfloat",
   "productName": "DotsFloat",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A floating macOS window for your existing ChatGPT Dot conversation",
   "private": true,
   "main": "dist/main.js",
@@ -12,7 +12,7 @@
     "build": "tsc && node scripts/assets.mjs",
     "start": "npm run build && electron .",
     "test": "npm run build && node --test test/*.test.cjs",
-    "smoke": "npm run build && electron test/smoke.cjs && electron test/panels.cjs && electron test/activity.cjs && electron test/start.cjs",
+    "smoke": "npm run build && electron test/smoke.cjs && electron test/panels.cjs && electron test/activity.cjs && electron test/start.cjs && electron test/saved.cjs",
     "lint": "eslint src test scripts",
     "format": "prettier --write .",
     "check": "npm run lint && prettier --check . && npm test",

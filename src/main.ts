@@ -39,7 +39,7 @@ async function start() {
     prefs,
     () => pet.win.getBounds(),
     save,
-    (state, event) => pet.updateActivity(state, event, !panel.win.isVisible()),
+    (state, event, preview) => pet.updateActivity(state, event, !panel.win.isVisible(), preview),
     () => pet.clear(),
     (label, canPin) => {
       if (!trayMenu) return;
@@ -47,6 +47,7 @@ async function start() {
       const register = trayMenu.getMenuItemById('pin');
       if (register) register.enabled = canPin;
     },
+    () => pet.isShown(),
   );
   const pet = createPet(
     prefs,
@@ -182,9 +183,21 @@ async function start() {
         () => {
           prefs.notices = !prefs.notices;
           pet.clear();
+          if (prefs.notices) panel.watchSaved();
         },
         prefs.notices,
       ),
+      {
+        ...item(
+          '吹き出しに返信本文を表示',
+          () => {
+            prefs.previews = !prefs.previews;
+            pet.clear();
+          },
+          prefs.previews,
+        ),
+        enabled: prefs.notices,
+      },
       {
         ...item(
           'ログイン時に起動',
@@ -227,6 +240,7 @@ async function start() {
     }
   }
   menu();
+  pet.win.on('show', panel.watchSaved);
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       { role: 'appMenu' },

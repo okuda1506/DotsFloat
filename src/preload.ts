@@ -50,9 +50,27 @@ window.addEventListener('DOMContentLoaded', () => {
       pet.dataset.reaction = name;
     });
   }
-  ipcRenderer.on('notice', (_, label: string) => {
-    document.getElementById('notice-label')!.textContent = label;
-  });
+  const notice = document.querySelector<HTMLButtonElement>('.notice');
+  if (notice) {
+    notice.addEventListener('pointerenter', () => send('enter'));
+    notice.addEventListener('pointerleave', () => send('leave'));
+    ipcRenderer.on('notice', (_, label: string, preview: boolean) => {
+      document.getElementById('notice-label')!.textContent = label;
+      if (!preview) return;
+      document.body.classList.add('preview');
+      notice.querySelector('img')?.remove();
+      const bounds = notice.getBoundingClientRect();
+      ipcRenderer.send(
+        'notice-size',
+        Math.ceil(bounds.width + 2 * bounds.x),
+        Math.ceil(bounds.height + 2 * bounds.y),
+      );
+    });
+    ipcRenderer.on('notice-anchor', (_, x: number, below: boolean) => {
+      notice.style.setProperty('--anchor', x - notice.offsetLeft + 'px');
+      notice.classList.toggle('below', below);
+    });
+  }
   ipcRenderer.on('connection-error', (_, message: string) => {
     document.getElementById('error')!.textContent = message;
     document.getElementById('failure')!.hidden = !message;

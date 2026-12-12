@@ -1,6 +1,6 @@
 import { notices, type Notice, type Activity } from './activity';
 import { Menu, screen, type BrowserWindow, type Point } from 'electron';
-import { beside, fit, initial } from './layout';
+import { beside, chatBounds, fit, initial } from './layout';
 import type { Settings } from './settings';
 import { panel } from './windows';
 
@@ -113,7 +113,12 @@ export function createPet(
       win.webContents.send('badge', false);
     }
   }
-  function updateActivity(state: Activity, event?: Notice, bubbleWhenHidden = true) {
+  function updateActivity(
+    state: Activity,
+    event?: Notice,
+    bubbleWhenHidden = true,
+    preview?: string,
+  ) {
     if (win.isDestroyed()) return;
     activity = state;
     win.webContents.send('activity', activity);
@@ -124,25 +129,75 @@ export function createPet(
       if (!win.isDestroyed()) win.webContents.send('reaction', '');
     }, 1250);
     if (!bubbleWhenHidden || !prefs.notices) return;
-    if (event === 'reply' || event === 'done') win.webContents.send('badge', true);
-    timeout = setTimeout(clear, 7000);
+    const text = event === 'reply' && prefs.previews ? preview : undefined;
+    const lifetime = text ? 15000 : 7000;
+    if (!text && (event === 'reply' || event === 'done')) win.webContents.send('badge', true);
+    const expire = () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(clear, lifetime);
+    };
     const pet = win.getBounds();
-    const rect = beside(screen.getDisplayMatching(pet).workArea, pet, { width: 238, height: 46 });
+    const area = screen.getDisplayMatching(pet).workArea;
+    const rect = text
+      ? chatBounds(area, pet, { width: 336, height: 218 })
+      : beside(area, pet, { width: 238, height: 46 });
     const bubble = panel(
       'notice',
-      { ...rect, resizable: false, focusable: false, acceptFirstMouse: true },
+      {
+        ...rect,
+        resizable: false,
+        focusable: false,
+        acceptFirstMouse: true,
+        transparent: !!text,
+        roundedCorners: !text,
+        hasShadow: !text,
+      },
       (action) => {
+        if (bubble !== notice) return;
         if (action === 'show') {
           clear();
           toggle();
-        }
+        } else if (action === 'enter') clearTimeout(timeout);
+        else if (action === 'leave') expire();
       },
     );
     notice = bubble;
+    // Also release an invisible window if loading or measuring fails.
+    expire();
+    if (text) {
+      // Measure with the local renderer's font before showing the transparent panel.
+      bubble.webContents.ipc.once('notice-size', (e, width: unknown, height: unknown) => {
+        if (
+          notice !== bubble ||
+          e.senderFrame !== bubble.webContents.mainFrame ||
+          typeof width !== 'number' ||
+          typeof height !== 'number' ||
+          !Number.isInteger(width) ||
+          !Number.isInteger(height) ||
+          width < 1 ||
+          height < 1 ||
+          width > rect.width ||
+          height > rect.height
+        )
+          return;
+        const bounds = chatBounds(area, pet, { width, height });
+        bubble.setBounds(bounds);
+        bubble.webContents.send(
+          'notice-anchor',
+          pet.x + pet.width / 2 - bounds.x,
+          bounds.y >= pet.y + pet.height,
+        );
+        bubble.showInactive();
+        expire();
+      });
+    }
     bubble.once('ready-to-show', () => {
       if (bubble.isDestroyed()) return;
-      bubble.webContents.send('notice', notices[event]);
-      bubble.showInactive();
+      bubble.webContents.send('notice', text || notices[event], !!text);
+      if (!text) {
+        bubble.showInactive();
+        expire();
+      }
     });
   }
   function update() {
