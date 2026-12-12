@@ -21,7 +21,7 @@ window.addEventListener('DOMContentLoaded', () => {
     pet.addEventListener('pointerdown', (event) => {
       if (event.button === 2 || (event.button === 0 && event.ctrlKey)) {
         event.preventDefault();
-        if (!down) send('dismiss');
+        if (!down) send('pet-menu');
         return;
       }
       if (event.button !== 0) return;

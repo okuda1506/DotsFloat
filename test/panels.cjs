@@ -109,10 +109,32 @@ async function run() {
       writeFileSync(join(process.env.DOTSFLOAT_TEST_SCREENSHOTS, theme + '.png'), img.toPNG());
     }
   }
-  for (const type of ['mouseDown', 'mouseUp']) {
-    pet.win.webContents.sendInputEvent({ type, button: 'right', clickCount: 1, x: 52, y: 52 });
+  async function openPetMenu(button, modifiers = []) {
+    const shown = once(pet.contextMenu, 'menu-will-show');
+    for (const type of ['mouseDown', 'mouseUp']) {
+      pet.win.webContents.sendInputEvent({ type, button, modifiers, clickCount: 1, x: 52, y: 52 });
+    }
+    await shown;
+    assert.ok(pet.win.isVisible());
+    assert.ok(chat.win.isVisible());
+    assert.deepEqual(
+      pet.contextMenu.items.map((item) => item.label),
+      ['非表示にする'],
+    );
   }
-  await eventually(() => !pet.win.isVisible(), 'right click did not dismiss the pet');
+  async function cancelPetMenu() {
+    const closed = once(pet.contextMenu, 'menu-will-close');
+    pet.contextMenu.closePopup(pet.win);
+    await closed;
+    assert.ok(pet.win.isVisible());
+  }
+  await openPetMenu('right');
+  await cancelPetMenu();
+  await openPetMenu('left', ['control']);
+  await cancelPetMenu();
+  const hideItem = pet.contextMenu.items[0];
+  hideItem.click(hideItem, pet.win, {});
+  await eventually(() => !pet.win.isVisible(), 'menu selection did not dismiss the pet');
   assert.ok(chat.win.isVisible());
   assert.equal(view.webContents.isDestroyed(), false);
   pet.update();

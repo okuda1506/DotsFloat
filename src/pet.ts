@@ -1,5 +1,5 @@
 import { notices, type Notice, type Activity } from './activity';
-import { screen, type BrowserWindow, type Point } from 'electron';
+import { Menu, screen, type BrowserWindow, type Point } from 'electron';
 import { beside, fit, initial } from './layout';
 import type { Settings } from './settings';
 import { panel } from './windows';
@@ -11,7 +11,7 @@ export function createPet(
   moved: () => void,
   onDismiss?: () => void,
 ) {
-  // Right-click dismisses the current mascot without changing the launch preference.
+  // A menu dismissal is temporary and does not change the launch preference.
   let dismissed = false;
   const isShown = () => prefs.visible && !dismissed;
   let drag: { start: Point; origin: Point; active: boolean } | undefined;
@@ -40,14 +40,8 @@ export function createPet(
     },
     (action) => {
       switch (action) {
-        case 'dismiss':
-          if (!drag && isShown()) {
-            dismissed = true;
-            clear();
-            passThrough();
-            win.hide();
-            onDismiss?.();
-          }
+        case 'pet-menu':
+          if (!drag && isShown()) contextMenu.popup({ window: win });
           break;
         case 'enter':
           win.setIgnoreMouseEvents(false);
@@ -93,6 +87,19 @@ export function createPet(
       }
     },
   );
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: '非表示にする',
+      click: () => {
+        if (!isShown() || win.isDestroyed()) return;
+        dismissed = true;
+        clear();
+        passThrough();
+        win.hide();
+        onDismiss?.();
+      },
+    },
+  ]);
   function passThrough() {
     win.setIgnoreMouseEvents(true, { forward: true });
   }
@@ -157,5 +164,5 @@ export function createPet(
     prefs.visible = visible;
     update();
   }
-  return { win, update, updateActivity, clear, isShown, setVisible };
+  return { win, contextMenu, update, updateActivity, clear, isShown, setVisible };
 }

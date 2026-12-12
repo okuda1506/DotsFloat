@@ -22,6 +22,17 @@ for (const scale of [1, 2]) {
 }
 
 const art = sharp('ui/park.png').ensureAlpha();
+// Dock and Finder use the same tile. Keep Park's colors and the desktop alpha intact.
+const background = new Resvg(readFileSync('ui/icon-background.svg')).render().asPng();
+const portrait = await art
+  .clone()
+  .resize(768, 768, { fit: 'contain', background: '#0000' })
+  .png()
+  .toBuffer();
+await sharp(background)
+  .composite([{ input: portrait }])
+  .png()
+  .toFile('dist/app-icon.png');
 await art
   .clone()
   .resize(384, 384, { fit: 'contain', background: '#0000' })

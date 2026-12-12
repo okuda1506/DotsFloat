@@ -24,21 +24,28 @@ function chunk(type, bytes) {
   header.writeUInt32BE(bytes.length + 8, 4);
   return Buffer.concat([header, bytes]);
 }
+// A Retina representation and a standard one can use the same PNG bytes.
+const representations = [
+  ['icp4'], // 16
+  ['icp5', 'ic11'], // 32, 16@2x
+  ['icp6', 'ic12'], // 64, 32@2x
+  ['ic07'], // 128
+  ['ic08', 'ic13'], // 256, 128@2x
+  ['ic09', 'ic14'], // 512, 256@2x
+  ['ic10'], // 512@2x
+];
 const icons = await Promise.all(
-  ['icp4', 'icp5', 'icp6', 'ic07', 'ic08', 'ic09', 'ic10'].map(async (type, i) => {
-    const size = 16 * 2 ** i;
-    return chunk(
-      type,
-      await sharp('ui/park.png')
-        .resize(size, size, { fit: 'contain', background: '#0000' })
-        .png()
-        .toBuffer(),
-    );
+  representations.map(async (types, i) => {
+    const png = await sharp('dist/app-icon.png')
+      .resize(16 * 2 ** i)
+      .png()
+      .toBuffer();
+    return types.map((type) => chunk(type, png));
   }),
 );
 mkdirSync('release', { recursive: true });
 const icon = resolve('release/DotsFloat.icns');
-writeFileSync(icon, chunk('icns', Buffer.concat(icons)));
+writeFileSync(icon, chunk('icns', Buffer.concat(icons.flat())));
 const [output] = await packager({
   dir: '.',
   name: 'DotsFloat',
@@ -50,7 +57,7 @@ const [output] = await packager({
   overwrite: true,
   out: 'release',
   darwinDarkModeSupport: true,
-  extendInfo: { LSUIElement: false },
+  extendInfo: { LSUIElement: false, CFBundleIconFile: 'DotsFloat.icns' },
   electronVersion,
   electronZipDir,
   download: { checksums },

@@ -20,7 +20,11 @@ app.enableSandbox();
 app.commandLine.appendSwitch('disable-logging');
 let tray: Tray;
 async function start() {
-  if (process.platform === 'darwin') app.setActivationPolicy('regular');
+  if (process.platform === 'darwin') {
+    app.setActivationPolicy('regular');
+    // npm start uses Electron's own app bundle, so set the running icon too.
+    app.dock?.setIcon(join(__dirname, 'app-icon.png'));
+  }
   const prefs = readSettings();
   nativeTheme.themeSource = prefs.theme;
   const save = () => {

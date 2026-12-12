@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, Menu } = require('electron');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
@@ -18,11 +18,25 @@ app.on('browser-window-created', (_event, win) => {
       assert.equal(windows.filter((w) => w.isVisible()).length, 1);
       assert.ok(win.isVisible());
       assert.equal(windows.find((w) => w !== win).contentView.children.length, 0);
-      const hidden = once(win, 'hide');
+      // Capture the real popup request and select its native action programmatically.
+      const originalPopup = Menu.prototype.popup;
+      const requested = new Promise((resolve) => {
+        Menu.prototype.popup = function (options) {
+          Menu.prototype.popup = originalPopup;
+          assert.equal(options.window, win);
+          resolve(this);
+        };
+      });
       win.webContents.sendInputEvent({ type: 'mouseMove', x: 52, y: 52 });
       for (const type of ['mouseDown', 'mouseUp']) {
         win.webContents.sendInputEvent({ type, button: 'right', clickCount: 1, x: 52, y: 52 });
       }
+      const menu = await requested;
+      assert.ok(win.isVisible());
+      const item = menu.items.find((i) => i.label === '非表示にする');
+      assert.ok(item);
+      const hidden = once(win, 'hide');
+      item.click(item, win, {});
       await hidden;
       assert.equal(win.isVisible(), false);
       const shown = once(win, 'show');

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="tile">
+      <path d="M390 100H634Q784 100 854 170T924 390V634Q924 784 854 854T634 924H390Q240 924 170 854T100 634V390Q100 240 170 170T390 100Z"/>
+    </clipPath>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="40"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#000"/>
+    <path d="M192 656V547C192 349 332 224 512 224S832 349 832 547V656"
+      fill="none" stroke="#797d86" stroke-width="122" stroke-linecap="round" filter="url(#soft)"/>
+  </g>
+</svg>
