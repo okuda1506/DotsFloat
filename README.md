@@ -2,7 +2,7 @@
   <img src="docs/banner-light.webp" alt="DotsFloat　あなたのDotを、もっと身近に。" width="100%">
 </h1>
 
-Apple Silicon Mac の画面に常駐し、クリックで [ChatGPT の Dots](https://chatgpt.com/dots/) を小さなウィンドウに開く非公式アプリです。Dot の過去の会話を公式画面から選び、そのページに戻るための場所を登録できます。
+Apple Silicon Mac の画面に常駐し、クリックで [ChatGPT の Dots](https://chatgpt.com/dots/) を小さなウィンドウに開く非公式アプリ
 
 ## なぜ作ったか
 ChatGPTのDotラバーな僕が日常的にDotを利用する中で、他の作業中にDotからの返信を確認することが多いが、わざわざChatGPTのデスクトップアプリやブラウザタブに切り替えないといけないのがめちゃ不便だし萎える... 既存の通知もイケてない。
