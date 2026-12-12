@@ -1,0 +1,183 @@
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#fcfbf9, #232229);
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+}
+#pet {
+  pointer-events: none;
+  width: 100vw;
+  height: 100vh;
+  filter: drop-shadow(0 3px 3px #0c0c1a32);
+}
+#pet.attached:not(.drag)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 33%;
+  width: 26%;
+  height: 11%;
+  mask: url(pointer.svg) center top/contain no-repeat;
+  background: var(--surface);
+}
+#pet.badge::after {
+  position: absolute;
+  content: '';
+  top: 16%;
+  right: 12%;
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #54cb8c;
+  border: 2px solid #282932;
+}
+#body {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-origin: 50% 84%;
+  cursor: grab;
+  pointer-events: auto;
+}
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#blink {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion #body {
+    animation: breathe 4.2s ease-in-out infinite;
+  }
+  /* The eyes occupy the middle strip of Park's square portrait. Use the forehead
+     just above them for the lids, keeping the full portrait untouched at rest. */
+  .motion #blink {
+    display: block;
+    position: absolute;
+    inset: 0;
+    clip-path: inset(38% 27% 32% 26% round 24%);
+    pointer-events: none;
+    animation: blink 5.4s linear infinite;
+    background: url(park.png) 50% 0 / 175% 420% no-repeat;
+    background-position-y: 20%;
+  }
+  #blink::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url(park.png) center/contain no-repeat;
+    transform-origin: 50% 53%;
+    animation: lids 5.4s linear infinite;
+  }
+  .motion:hover #body {
+    animation: peek 0.4s ease-out both;
+  }
+  #pet.motion[data-activity='thinking'] #body {
+    animation: ponder 1.8s ease-in-out infinite;
+  }
+  #pet.motion[data-activity='working'] #body {
+    animation: nod 0.92s ease-in-out infinite;
+  }
+  #pet.motion[data-activity='approval'] #body {
+    animation: ask 1.8s ease-in-out infinite;
+  }
+  #pet.motion[data-reaction='reply'] #body {
+    animation: peek 0.5s ease-out 2;
+  }
+  #pet.motion[data-reaction='done'] #body {
+    animation: cheer 0.55s ease-in-out 2;
+  }
+  #pet.motion:is([data-reaction='failed'], [data-reaction='offline']) #body {
+    animation: worry 0.25s ease-in-out 2;
+  }
+  #pet.motion.drag #body {
+    animation: swing 0.55s ease-in-out infinite alternate;
+    cursor: grabbing;
+  }
+}
+@keyframes blink {
+  0%,
+  93%,
+  97%,
+  100% {
+    opacity: 0;
+  }
+  93.1%,
+  96.9% {
+    opacity: 1;
+  }
+}
+@keyframes lids {
+  0%,
+  93%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.055);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(-2.2%) scale(1.008);
+  }
+}
+@keyframes peek {
+  55% {
+    transform: translateY(-5%) rotate(5deg);
+  }
+  100% {
+    transform: translateY(-2%);
+  }
+}
+@keyframes swing {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes worry {
+  25% {
+    transform: translateX(-3%);
+  }
+  75% {
+    transform: translateX(3%);
+  }
+}
+@keyframes ponder {
+  40%,
+  60% {
+    transform: rotate(-6deg) translateY(-2%);
+  }
+}
+@keyframes nod {
+  45% {
+    transform: translateY(3%) rotate(3deg);
+  }
+}
+@keyframes ask {
+  20%,
+  50% {
+    transform: rotate(8deg) translateY(-3%);
+  }
+}
+@keyframes cheer {
+  20% {
+    transform: translateY(2%);
+  }
+  52% {
+    transform: translateY(-9%) rotate(-6deg);
+  }
+  85% {
+    transform: translateY(2%);
+  }
+}

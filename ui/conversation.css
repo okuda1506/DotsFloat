@@ -1,0 +1,69 @@
+/* Only installed for the bookmarked Dots route. Leave the real composer,
+   message elements, navigation, security prompts and input behavior intact. */
+:root {
+  --df-paper: light-dark(#fcfbf9, #232229);
+  --df-text: light-dark(#333236, #f6f4f9);
+  --df-lilac: light-dark(#e9e3f3, #473e5b);
+  --df-field: light-dark(#fff, #2e2c35);
+  --df-line: light-dark(#dedbd8, #514d5d);
+  --df-send: light-dark(#303030, #f5f4f7);
+}
+:is(main, [role='main']):has([data-message-author-role], #prompt-textarea) {
+  background-color: var(--df-paper) !important;
+  --main-surface-primary: var(--df-paper);
+  --bg-primary: var(--df-paper);
+  --message-surface: var(--df-lilac);
+}
+:is(main, [role='main'])
+  [data-message-author-role]:is(
+    [data-message-author-role='user'],
+    [data-message-author-role='assistant']
+  ) {
+  color: var(--df-text) !important;
+  font-size: 16px !important;
+  line-height: 1.62 !important;
+}
+:is(main, [role='main'])
+  [data-message-author-role='user']
+  :is(.user-message-bubble-color, [data-testid='user-message-bubble']),
+:is(main, [role='main'])
+  [data-message-author-role='user']:not(
+    :has(.user-message-bubble-color, [data-testid='user-message-bubble'])
+  )
+  > .whitespace-pre-wrap {
+  background-color: var(--df-lilac) !important;
+  color: var(--df-text) !important;
+  border-radius: 16px !important;
+  padding: 9px 15px !important;
+}
+:is(main, [role='main']) [data-message-author-role='assistant'] .markdown {
+  color: inherit !important;
+  line-height: inherit !important;
+  font-size: inherit !important;
+}
+:is(main, [role='main'])
+  form:has(#prompt-textarea)
+  :is([data-testid='composer-background'], .bg-token-bg-primary:has(> #prompt-textarea)),
+:is(main, [role='main'])
+  form:has(#prompt-textarea):not(
+    :has([data-testid='composer-background'], .bg-token-bg-primary > #prompt-textarea)
+  ) {
+  border-radius: 16px !important;
+  background-color: var(--df-field) !important;
+  box-shadow: 0 0 0 1px var(--df-line) !important;
+}
+:is(main, [role='main']) form #prompt-textarea {
+  font-size: 15px !important;
+  color: var(--df-text) !important;
+}
+:is(main, [role='main'])
+  form:has(#prompt-textarea)
+  button[data-testid='send-button']:enabled:not([aria-disabled='true']) {
+  border-radius: 50% !important;
+  background-color: var(--df-send) !important;
+  color: var(--df-field) !important;
+}
+
+:is(main, [role='main']) form #prompt-textarea::placeholder {
+  color: light-dark(#827d83, #beb9c8) !important;
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="stylesheet" href="panel.css" />
+    <title>DotsFloat</title>
+  </head>
+  <body>
+    <header>
+      <button
+        class="identity"
+        data-action="menu"
+        aria-label="会話メニュー"
+        aria-haspopup="menu"
+        title="会話メニュー"
+      >
+        <img src="park.png" width="42" height="42" alt="" />
+        <span class="details">
+          <strong id="name">Dots</strong>
+          <span id="status" role="status">読み込み中…</span>
+        </span>
+      </button>
+      <button class="close" data-action="close" aria-label="閉じる" title="閉じる（Esc）"></button>
+    </header>
+    <main id="failure" hidden>
+      <img src="park.png" alt="" width="74" height="74" />
+      <h1>ページを開けません</h1>
+      <p id="error"></p>
+      <button data-action="return">もう一度開く</button>
+    </main>
+  </body>
+</html>
